@@ -1,9 +1,11 @@
 # @devflow/worker
 
-Background job consumer. **Not implemented yet — arrives in Milestone 6.**
+Background job consumer. The handler and process entry ran on 29 November 2026
+and completed job `01a221d6-db90-70f9-9c1c-1a55820935f4`.
 
-This directory intentionally has no `package.json`, so pnpm does not treat it as a
-workspace member and Turborepo does not try to build it.
+`package.json` declares `bullmq` `6.7.10` and `ioredis` `6.1.0`, the same pins as
+the API. `src/main.ts` loads `REDIS_URL` and calls `startDomainEventsWorker`.
+The API does not import this package.
 
 ## Why it is a separate process
 
