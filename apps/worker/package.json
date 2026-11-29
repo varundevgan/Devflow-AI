@@ -1,0 +1,17 @@
+{
+  "name": "@devflow/worker",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "bullmq": "6.7.10",
+    "ioredis": "6.1.0"
+  },
+  "devDependencies": {
+    "@devflow/tsconfig": "workspace:*",
+    "@types/node": "^26.6.2",
+    "typescript": "^6.0.3"
+  }
+}

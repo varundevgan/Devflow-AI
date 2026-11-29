@@ -1,8 +1,15 @@
 # DevFlow AI — Agent Handoff
 
-**Last verified:** 28 November 2026. Checked out `queue-connection` at
-`6f6b009` (`origin/main`, pull request #11 merged). The enqueue code
-is uncommitted. `HANDOFF.md` is dirty. `AGENTS.md` is not. Pull request
+**Last verified:** 29 November 2026. Pull request #12 is merged to
+`main` at `960a723`. Checked out `worker-issue-created` at that
+commit. The worker consumer is committed on this branch. `@devflow/worker`
+declares `bullmq` `6.7.10` and `ioredis` `6.1.0`.
+`src/domain-events.worker.ts` and `src/main.ts` are written.
+`@devflow/worker` typecheck passed 29 November 2026. The process
+was started the same day. It logged `issue.created` for
+`01a221d6-db90-70f9-9c1c-1a55820935f4` and organization
+`01a221d6-da7c-713c-a991-bf946f243cbc`, then `Job ... completed`.
+`wait` was empty and that id was the only member of `completed`. Pull request
 #9 is `1cee1ba`. The issue page can
 edit a comment. `PATCH` returns the row, and the page replaces
 that comment from the response. Probed in the browser the same
@@ -30,7 +37,8 @@ and the only new request was that PATCH; a reload still showed it.
 The title was then saved back to `Original title`. The throwaway
 organization is still in the dev database. `@devflow/web` typecheck
 passed. Do not rewrite that form or `IssuesService.updateIssue`.
-The next increment is still the queue boundary, on `queue-connection`.
+The queue slice is on `main`. The worker consumer is written on
+`worker-issue-created` and consumed the waiting job on 29 November 2026.
 `bullmq` `6.7.10` is installed on `@devflow/api`. `REDIS_URL` is read
 by `AppConfig`. `createIssue` enqueues `issue.created` after the
 transaction commits. `QueueService` constructs an `ioredis` `6.1.0`
@@ -50,8 +58,13 @@ only `01a221d6-db90-70f9-9c1c-1a55820935f4`. `QueueService` sets
 `Redis down probe retry 1`
 (`01a2223c-331c-77b2-b91d-a67e34a9a8fd`), returned 201 in 1.64
 seconds. The log was `MaxRetriesPerRequestError` with limit `1`.
-After restart, `wait` was still only the older job. There is no
-worker. The transactional outbox
+After restart, `wait` was still only the older job. On 29 November 2026 that id was still the only entry in `wait`
+until the worker started. The handler logged `issue.created` with
+that issue id and organization `01a221d6-da7c-713c-a991-bf946f243cbc`,
+then `Job 01a221d6-db90-70f9-9c1c-1a55820935f4 completed`. `wait`
+was empty. `ZRANGE bull:domain-events:completed 0 -1` returned
+that id. The job hash has `finishedOn` and `returnvalue` `null`.
+The transactional outbox
 is deferred until a dropped job would hide a visible side effect.
 Section 10.
 Where this document and the code disagree, **the code is right and this document is
@@ -166,13 +179,13 @@ PostgreSQL + Prisma. Conventions:
   preserves authored history.
 - Enums in the schema, not lookup tables.
 
-### Redis / BullMQ — *not yet implemented (milestone 6)*
+### Redis / BullMQ — *queue producer is on main; worker consumed one `issue.created` job on 29 November 2026*
 
 Redis is the queue backbone, Socket.IO adapter and rate-limit store. It is explicitly
 **not a cache** — caching before measuring is how you get stale-data bugs for a
 performance problem you did not have.
 
-### API / worker separation — *worker not yet implemented (milestone 6)*
+### API / worker separation — *worker process ran on 29 November 2026 and completed the waiting job*
 
 Different failure modes and scaling profiles: a worker OOM must not drop HTTP traffic.
 They share domain code through the monorepo.
@@ -459,7 +472,18 @@ apps/web/                       ✅ Next.js 16.3.6 shell, exact pins with React 
   src/app/page.tsx              GET / renders without calling the API
   next-env.d.ts                 gitignored; `next dev` and `next typegen` rewrite it
 
-apps/worker/README.md           ⛔ README only, intentionally no package.json
+apps/worker/                    ✅ package shell, handler, and process entry. Ran 29 Nov 2026.
+  package.json                  @devflow/worker. bullmq 6.7.10, ioredis 6.1.0.
+                                Do not import this package from apps/api.
+  src/domain-events.worker.ts   Worker on queue domain-events.
+                                maxRetriesPerRequest null. issue.created logs
+                                issueId and organizationId. A missing or
+                                non-string id throws. Any other job name throws.
+                                Returns the Worker. Does not call Prisma.
+  src/main.ts                   Walks up for .env, then reads REDIS_URL.
+                                A missing file is allowed. A missing or empty
+                                REDIS_URL throws. Calls bootstrapWorkers.
+                                SIGINT and SIGTERM call worker.close().
 
 packages/db/                    ✅ typechecks
   package.json                  prisma 7.10.0, @prisma/client, adapter-pg, pg, dotenv-cli
@@ -1078,8 +1102,8 @@ missing tenant filter is not the same class of problem as an awkward variable na
    `titleLock`. Probed 25 November 2026, then the title was restored
    to `Original title`. `@devflow/web` typecheck passed. Do not
    rewrite that form or `IssuesService.updateIssue`. Pull request #11
-   is merged as `6f6b009`. The queue slice is in progress on
-   `queue-connection` at that commit, and the code is uncommitted.
+   is merged as `6f6b009`. Pull request #12 is merged to `main` at
+   `960a723`. The worker slice is on `worker-issue-created`.
    `bullmq` `6.7.10` is installed. `createIssue` enqueues
    `issue.created` after the transaction, with `jobId` set to the
    issue id. A Redis failure is logged and the issue is still
@@ -1101,7 +1125,18 @@ missing tenant filter is not the same class of problem as an awkward variable na
    day returned 201 in 1.64 seconds for `Redis down probe retry 1`
    (`01a2223c-331c-77b2-b91d-a67e34a9a8fd`). The log was
    `MaxRetriesPerRequestError` with limit `1`, and `wait` stayed
-   the older job. There is no worker.
+   the older job. On 29 November 2026 `LRANGE bull:domain-events:wait 0 -1`
+   was still only that id. `@devflow/worker` has
+   `src/domain-events.worker.ts` and `src/main.ts`. The handler
+   logs `issue.created` and throws on a bad payload or any other
+   job name. `main.ts` loads `REDIS_URL` and starts the worker.
+   Do not import `@devflow/worker` from `apps/api`.
+   `@devflow/worker` typecheck passed 29 November 2026. The
+   process was started the same day and completed
+   `01a221d6-db90-70f9-9c1c-1a55820935f4`. The log was
+   `issue.created` with that issue id and organization
+   `01a221d6-da7c-713c-a991-bf946f243cbc`. `wait` was empty and
+   that id was in `completed`.
    Do not build the transactional outbox in this slice. It is deferred
    until a dropped job would hide a visible side effect. See section 2.
    Do not rewrite `IssuesService.updateIssue`. The issue page also GETs
