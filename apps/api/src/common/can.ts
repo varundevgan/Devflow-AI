@@ -6,6 +6,7 @@ export type ActionType = {
   issue: "create" | "read" | "update" | "delete";
   comment: "create" | "read" | "delete" | "update";
   label: "create" | "read" | "apply" | "remove" | "update" | "delete";
+  activity: "read";
 };
 
 export type ResourceType = {
@@ -14,6 +15,7 @@ export type ResourceType = {
   issue: "issue";
   comment: "comment";
   label: "label";
+  activity: "activity";
 };
 
 const minPermissions: {
@@ -49,6 +51,9 @@ const minPermissions: {
     remove: Role.DEVELOPER,
     update: Role.DEVELOPER,
     delete: Role.ADMIN,
+  },
+  activity: {
+    read: Role.VIEWER,
   },
 };
 

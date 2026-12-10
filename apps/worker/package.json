@@ -6,6 +6,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@devflow/db": "workspace:*",
+    "@prisma/adapter-pg": "7.10.0",
     "bullmq": "6.7.10",
     "ioredis": "6.1.0"
   },

@@ -1,15 +1,28 @@
 # DevFlow AI — Agent Handoff
 
-**Last verified:** 29 November 2026. Pull request #12 is merged to
-`main` at `960a723`. Checked out `worker-issue-created` at that
-commit. The worker consumer is committed on this branch. `@devflow/worker`
-declares `bullmq` `6.7.10` and `ioredis` `6.1.0`.
-`src/domain-events.worker.ts` and `src/main.ts` are written.
-`@devflow/worker` typecheck passed 29 November 2026. The process
-was started the same day. It logged `issue.created` for
-`01a221d6-db90-70f9-9c1c-1a55820935f4` and organization
-`01a221d6-da7c-713c-a991-bf946f243cbc`, then `Job ... completed`.
-`wait` was empty and that id was the only member of `completed`. Pull request
+**Last verified:** 4 December 2026. Pull request #13 is merged to
+`main` at `d37e13a`. Checked out `activity-issue-created` from that
+commit. The activity migration and the worker insert are committed on this branch.
+Migration `20261203004146_add_activities` is applied locally.
+`activities.dedupe_key` is unique. The issue foreign key is
+`(issue_id, organization_id)` → `issues(id, organization_id)` on
+delete cascade. `actor_id` is nullable, `ON DELETE SET NULL`.
+`@devflow/worker` typecheck passed 4 December 2026. A direct call
+inserted `01a2223c-331c-77b2-b91d-a67e34a9a8fd`, a second call
+returned already-recorded, and a mismatched organization threw
+`P2003` with no row. The running worker then consumed
+`01a221f9-789b-75e8-9e1a-c988c31348f5` and logged `issue.created`.
+Both rows have `actor_id` null. `GET
+.../issues/:issueId/activities` is written. `can(role, "read",
+"activity")` is `VIEWER`, in the guard and in
+`ActivitiesService`. The service calls `IssuesService.getIssue`,
+then lists `activities` for that `issueId` and `organizationId`,
+newest first, take 100. The body is `id`, `action`, `actorId`,
+`createdAt`. Probed 4 December 2026 against `localhost:4000` as
+`queue-probe@example.com`: issue `01a221f9-789b-75e8-9e1a-c988c31348f5`
+returned 200 with one `ISSUE_CREATED` row and `actorId` null. A
+new issue returned 200 `[]` and was then deleted. An unknown
+issue id returned 404. No cookie returned 401. `@devflow/api` typecheck passed. Pull request
 #9 is `1cee1ba`. The issue page can
 edit a comment. `PATCH` returns the row, and the page replaces
 that comment from the response. Probed in the browser the same

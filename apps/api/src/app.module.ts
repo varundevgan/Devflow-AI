@@ -10,6 +10,7 @@ import { ProjectsModule } from "./modules/projects/projects.module";
 import { IssuesModule } from "./modules/issues/issues.module";
 import { CommentsModule } from "./modules/comments/comments.module";
 import { LabelsModule } from "./modules/labels/labels.module";
+import { ActivitiesModule } from "./modules/activities/activities.module";
 
 /**
  * Composition root. This module wires the application together and holds no
@@ -27,6 +28,7 @@ import { LabelsModule } from "./modules/labels/labels.module";
     IssuesModule,
     CommentsModule,
     LabelsModule,
+    ActivitiesModule,
   ],
 })
 export class AppModule {}
