@@ -22,7 +22,15 @@ newest first, take 100. The body is `id`, `action`, `actorId`,
 `queue-probe@example.com`: issue `01a221f9-789b-75e8-9e1a-c988c31348f5`
 returned 200 with one `ISSUE_CREATED` row and `actorId` null. A
 new issue returned 200 `[]` and was then deleted. An unknown
-issue id returned 404. No cookie returned 401. `@devflow/api` typecheck passed. Pull request
+issue id returned 404. No cookie returned 401. `@devflow/api` typecheck passed.
+The issue page loads `.../issues/:issueId/activities` after the
+issue is ready, the same way it loads comments, and renders that
+list above the comments. `ISSUE_CREATED` is the line `Issue created`.
+`actorId` is not shown. An empty list renders nothing. Probed
+10 December 2026 in the browser on
+`01a221f9-789b-75e8-9e1a-c988c31348f5`: `#1 Redis down probe`
+showed `Issue created` above `No comments`. `@devflow/web`
+typecheck passed. Do not rewrite that list. Pull request
 #9 is `1cee1ba`. The issue page can
 edit a comment. `PATCH` returns the row, and the page replaces
 that comment from the response. Probed in the browser the same
