@@ -1,3 +1,5 @@
+import { ActivityAction, Prisma, PrismaClient } from "@devflow/db";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { Worker } from "bullmq";
 import IORedis from "ioredis";
 
@@ -24,7 +26,36 @@ function readIssueCreated(data: unknown): IssueCreatedPayload {
   return { issueId, organizationId };
 }
 
-export function startDomainEventsWorker(redisUrl: string): Worker {
+export function openWorkerPrisma(databaseUrl: string): PrismaClient {
+  const adapter = new PrismaPg({
+    connectionString: databaseUrl,
+  });
+  return new PrismaClient({ adapter });
+}
+
+export async function recordIssueCreated(
+  prisma: PrismaClient,
+  input: IssueCreatedPayload,
+): Promise<"created" | "already-recorded"> {
+  try {
+    await prisma.activity.create({
+      data: {
+        issueId: input.issueId,
+        organizationId: input.organizationId,
+        action: ActivityAction.ISSUE_CREATED,
+        dedupeKey: input.issueId,
+      },
+    });
+    return "created";
+  } catch (error: unknown) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return "already-recorded";
+    }
+    throw error;
+  }
+}
+
+export function startDomainEventsWorker(redisUrl: string, prisma: PrismaClient): Worker {
   const connection = new IORedis(redisUrl, {
     maxRetriesPerRequest: null,
   });
@@ -40,8 +71,13 @@ export function startDomainEventsWorker(redisUrl: string): Worker {
         throw new Error(`No handler for job ${job.name}`);
       }
 
-      const { issueId, organizationId } = readIssueCreated(job.data);
-      console.log("issue.created", { issueId, organizationId });
+      const payload = readIssueCreated(job.data);
+      const result = await recordIssueCreated(prisma, payload);
+      if (result === "already-recorded") {
+        console.log("issue.created already recorded", payload);
+        return;
+      }
+      console.log("issue.created", payload);
     },
     { connection },
   );

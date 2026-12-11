@@ -103,6 +103,12 @@ importers:
 
   apps/worker:
     dependencies:
+      '@devflow/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@prisma/adapter-pg':
+        specifier: 7.10.0
+        version: 7.10.0
       bullmq:
         specifier: 6.7.10
         version: 6.7.10(ioredis@6.1.0)(pg@8.23.0)

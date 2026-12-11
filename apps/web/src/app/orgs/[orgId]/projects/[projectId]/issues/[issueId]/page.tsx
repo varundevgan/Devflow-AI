@@ -16,6 +16,11 @@ type CommentSummary = {
   authorId: string | null;
 };
 
+type ActivitySummary = {
+  id: string;
+  action: string;
+};
+
 type LabelSummary = {
   id: string;
   name: string;
@@ -113,6 +118,30 @@ function readComment(item: unknown): CommentSummary | undefined {
       : null;
 
   return { id: item.id, body: item.body, authorId };
+}
+
+function readActivity(item: unknown): ActivitySummary | undefined {
+  if (typeof item !== "object" || item === null || Array.isArray(item)) {
+    return undefined;
+  }
+
+  if (!("id" in item) || !("action" in item)) {
+    return undefined;
+  }
+
+  if (typeof item.id !== "string" || typeof item.action !== "string") {
+    return undefined;
+  }
+
+  return { id: item.id, action: item.action };
+}
+
+function activityLine(action: string): string | undefined {
+  if (action === "ISSUE_CREATED") {
+    return "Issue created";
+  }
+
+  return undefined;
 }
 
 function readLabel(item: unknown): LabelSummary | undefined {
@@ -332,6 +361,9 @@ export default function IssuePage({ params }: IssuePageProps) {
   const [commentState, setCommentState] = useState<RemoteState<CommentSummary[]>>({
     status: "loading",
   });
+  const [activityState, setActivityState] = useState<RemoteState<ActivitySummary[]>>({
+    status: "loading",
+  });
   const [labelState, setLabelState] = useState<RemoteState<LabelSummary[]>>({ status: "loading" });
   const [organizationLabels, setOrganizationLabels] = useState<RemoteState<LabelSummary[]>>({
     status: "loading",
@@ -374,6 +406,7 @@ export default function IssuePage({ params }: IssuePageProps) {
 
     setState({ status: "loading" });
     setCommentState({ status: "loading" });
+    setActivityState({ status: "loading" });
     setLabelState({ status: "loading" });
     setOrganizationLabels({ status: "loading" });
     setSelectedLabelId("");
@@ -448,6 +481,19 @@ export default function IssuePage({ params }: IssuePageProps) {
             setOrganizationLabels(next);
           }
         });
+
+        const activities = await loadCollection(
+          `${path}/activities`,
+          controller.signal,
+          (body) => readList(body, readActivity),
+          "Activities payload was unreadable",
+        );
+        if (controller.signal.aborted) {
+          return;
+        }
+        if (activities !== undefined) {
+          setActivityState(activities);
+        }
 
         const comments = await loadCollection(
           `${path}/comments`,
@@ -1018,6 +1064,15 @@ export default function IssuePage({ params }: IssuePageProps) {
               </button>
               <FormNotice notice={attachNotice} />
             </form>
+          ) : null}
+          <RemoteStatus state={activityState} loading="Loading activities" />
+          {activityState.status === "ready" && activityState.value.length > 0 ? (
+            <ul>
+              {activityState.value.map((activity) => {
+                const line = activityLine(activity.action);
+                return line === undefined ? null : <li key={activity.id}>{line}</li>;
+              })}
+            </ul>
           ) : null}
           <RemoteStatus state={commentState} loading="Loading comments" />
           {commentState.status === "ready" && commentState.value.length === 0 ? (

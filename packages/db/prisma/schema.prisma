@@ -29,6 +29,7 @@ model User {
   refreshTokens RefreshToken[]
   organizations OrganizationMember[]
   comments      Comment[]
+  activities    Activity[]
 
   @@map("users")
 }
@@ -58,6 +59,7 @@ model Organization {
   comments            Comment[]
   labels              Label[]
   issueLabels         IssueLabel[]
+  activities          Activity[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -114,6 +116,7 @@ model Issue {
   organizationId String       @map("organization_id") @db.Uuid
   comments       Comment[]
   issueLabels    IssueLabel[]
+  activities     Activity[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -176,4 +179,26 @@ model IssueLabel {
   @@index([organizationId])
   @@index([labelId])
   @@map("issue_labels")
+}
+
+enum ActivityAction {
+  ISSUE_CREATED
+}
+
+model Activity {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  issueId        String         @map("issue_id") @db.Uuid
+  actorId        String?        @map("actor_id") @db.Uuid
+  action         ActivityAction
+  dedupeKey      String         @unique @map("dedupe_key")
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  issue        Issue        @relation(fields: [issueId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt])
+  @@index([issueId])
+  @@map("activities")
 }
